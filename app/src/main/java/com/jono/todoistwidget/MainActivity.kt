@@ -115,6 +115,7 @@ class MainActivity : Activity() {
         if (editing && hasToken) widgetSection()
         accountSection(hasToken)
         widgetsSection()
+        reviewSection()
         updatesSection()
     }
 
@@ -325,6 +326,18 @@ class MainActivity : Activity() {
             setOnClickListener {
                 Sync.refresh(this@MainActivity) { runOnUiThread { if (!isFinishing) build() } }
             }
+        })
+    }
+
+    private fun reviewSection() {
+        col.addView(heading("Daily check-in"))
+        col.addView(note(
+            "Your widgets side by side, with a button to say they're reviewed and updated for today. It's the first " +
+                "item on the bar at the top of Flick's first-touch widget, under a flap until you've done it. Starts over at midnight.",
+        ))
+        col.addView(Button(this).apply {
+            text = "Open the check-in"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ReviewActivity::class.java)) }
         })
     }
 

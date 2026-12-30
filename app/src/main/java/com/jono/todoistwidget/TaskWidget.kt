@@ -16,6 +16,7 @@ class TaskWidget : AppWidgetProvider() {
         ClaudeLink.syncShortcut(ctx)
         WidgetRenderer.render(ctx, ids)
         SyncJob.schedulePeriodic(ctx)
+        Review.send(ctx)
         val pending = goAsync()
         Sync.refresh(ctx, ids) { pending.finish() }
     }

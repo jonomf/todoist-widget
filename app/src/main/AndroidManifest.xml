@@ -10,6 +10,8 @@
         <package android:name="com.todoist" />
         <!-- The Widget Updater, which checks for new builds and installs them. -->
         <package android:name="com.jono.widgetupdater" />
+        <!-- Flick: the daily check-in is on its habit bar. -->
+        <package android:name="com.jono.flick" />
     </queries>
 
     <application
@@ -41,6 +43,30 @@
             android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/Panel" />
+
+        <!-- The daily check-in, opened from Flick's habit bar. It only opens; done takes its button. -->
+        <activity
+            android:name=".ReviewActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="Todoist check-in"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.jono.todoistwidget.review"
+            android:theme="@style/Panel">
+            <intent-filter>
+                <action android:name="com.jono.todoistwidget.action.HABIT_OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Flick asks whether today's check-in is done; the answer goes to Flick only. -->
+        <receiver
+            android:name=".HabitRequestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.jono.todoistwidget.action.HABIT_REQUEST" />
+            </intent-filter>
+        </receiver>
 
         <!-- Invisible: handles taps on tasks (open in Todoist / complete) and then closes. -->
         <activity

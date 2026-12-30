@@ -14,7 +14,7 @@ import kotlin.math.min
  * same code as the widget and redraws with it. Tap outside to close.
  */
 class PanelActivity : Activity() {
-    private lateinit var card: FrameLayout
+    private lateinit var card: WidgetFrame
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val redraw: () -> Unit = { runOnUiThread { render() } }
 
@@ -27,7 +27,7 @@ class PanelActivity : Activity() {
         val height = min(dm.heightPixels - (160 * dp).toInt(), (600 * dp).toInt())
 
         val root = FrameLayout(this).apply { setOnClickListener { finish() } }
-        card = FrameLayout(this).apply { isClickable = true } // taps inside don't close it
+        card = WidgetFrame(this)
         root.addView(card, FrameLayout.LayoutParams(width, height, Gravity.CENTER))
         setContentView(root)
     }
@@ -56,7 +56,6 @@ class PanelActivity : Activity() {
 
     private fun render() {
         if (isFinishing || widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return
-        card.removeAllViews()
-        card.addView(WidgetRenderer.buildPanel(this, widgetId).apply(this, card))
+        card.show(WidgetRenderer.buildPanel(this, widgetId))
     }
 }

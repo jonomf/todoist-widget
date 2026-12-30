@@ -96,6 +96,14 @@ object WidgetRenderer {
     /** The full view, for the expand panel. */
     fun buildPanel(ctx: Context, id: Int): RemoteViews = fill(ctx, model(ctx, id), Kind.XL)
 
+    /** One half of the daily check-in; the full view when it's the only one. */
+    fun buildReview(ctx: Context, id: Int, alone: Boolean): RemoteViews =
+        fill(ctx, model(ctx, id), if (alone) Kind.XL else Kind.TALL)
+
+    /** The placed widgets in the order the check-in shows them: as placed, but work after personal. */
+    fun reviewIds(ctx: Context): List<Int> =
+        widgetIds(ctx).sortedWith(compareBy({ Store.config(ctx, it)?.name.orEmpty().contains("work", ignoreCase = true) }, { it }))
+
     /** For the setup screen: each widget's size, which layout it gets, and its state. */
     fun describe(ctx: Context, id: Int): String {
         val o = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
@@ -203,20 +211,17 @@ object WidgetRenderer {
         }
         val ready = m.state == State.READY
         rv.setTextViewText(R.id.count, if (ready) m.tasks.size.toString() else "")
-        if (ready && m.overdue > 0) {
-            rv.setTextViewText(R.id.overdue, m.overdue.toString())
-            rv.setViewVisibility(R.id.overdue, View.VISIBLE)
-        }
+        // Hidden again when it's gone: redraws go onto the same views.
+        rv.setTextViewText(R.id.overdue, m.overdue.toString())
+        rv.setViewVisibility(R.id.overdue, if (ready && m.overdue > 0) View.VISIBLE else View.GONE)
         val status = when {
             m.error != null && k.status -> "⚠ ${m.error}"
             m.error != null -> "⚠"
             k.status && m.synced > 0 -> ago(m.synced)
             else -> null
         }
-        if (status != null) {
-            rv.setTextViewText(R.id.status, status)
-            rv.setViewVisibility(R.id.status, View.VISIBLE)
-        }
+        rv.setTextViewText(R.id.status, status.orEmpty())
+        rv.setViewVisibility(R.id.status, if (status != null) View.VISIBLE else View.GONE)
         rv.setOnClickPendingIntent(
             R.id.title_area,
             when {
@@ -285,7 +290,7 @@ object WidgetRenderer {
         val dueLine = listOfNotNull(dueText, inlineProject).joinToString(" · ")
         rv.setTextViewText(R.id.due, dueLine)
         rv.setViewVisibility(R.id.due, if (dueLine.isEmpty()) View.GONE else View.VISIBLE)
-        if (dueColor != null && dueText != null) rv.setTextColor(R.id.due, dueColor)
+        rv.setTextColor(R.id.due, dueColor ?: ctx.getColor(R.color.widget_subtext))
 
         if (k.detail) {
             val meta = listOfNotNull(
@@ -294,10 +299,8 @@ object WidgetRenderer {
                 t.deadline?.let { "⚑ ${date(it, m.today)}" },
                 t.description.ifBlank { null },
             ).joinToString(" · ")
-            if (meta.isNotEmpty()) {
-                rv.setTextViewText(R.id.meta, meta)
-                rv.setViewVisibility(R.id.meta, View.VISIBLE)
-            }
+            rv.setTextViewText(R.id.meta, meta)
+            rv.setViewVisibility(R.id.meta, if (meta.isNotEmpty()) View.VISIBLE else View.GONE)
         }
         rv.setOnClickFillInIntent(R.id.row, Intent().setData(Uri.parse("tap://open/${Uri.encode(t.id)}")))
         rv.setOnClickFillInIntent(R.id.check, Intent().setData(Uri.parse("tap://complete/${Uri.encode(t.id)}")))
