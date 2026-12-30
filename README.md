@@ -22,7 +22,7 @@ description) + Todoist icon + "updated 5m" · **3×3+** everything (also the exp
 Permissions: internet only. The token stays on the phone and is only sent to api.todoist.com.
 
 ## Daily check-in
-The placed widgets side by side in a pop-up, with **Reviewed and updated for today** under them. It's the first item on
+One personal list over one work list in a pop-up (picked by name, or in the app when more are placed), with **Reviewed and updated for today** under them. It's the first item on
 the habit bar of Flick's first-touch widget, under a flap until it's done (`Review.kt`, `ReviewActivity.kt`; the contract
 is `docs/ZONES.md` in the Flick repo). Closing it without the button leaves it to do; it starts over at midnight. Flick
 only hears whether it's done, never your tasks.

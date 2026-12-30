@@ -96,13 +96,30 @@ object WidgetRenderer {
     /** The full view, for the expand panel. */
     fun buildPanel(ctx: Context, id: Int): RemoteViews = fill(ctx, model(ctx, id), Kind.XL)
 
-    /** One half of the daily check-in; the full view when it's the only one. */
-    fun buildReview(ctx: Context, id: Int, alone: Boolean): RemoteViews =
-        fill(ctx, model(ctx, id), if (alone) Kind.XL else Kind.TALL)
+    /**
+     * What the check-in shows, top to bottom: one personal list, one work list. The ones picked in the
+     * setup screen, or else by name, the newest placed when several fit.
+     */
+    fun reviewIds(ctx: Context): List<Int> {
+        val all = widgetIds(ctx).sorted()
+        val ids = all.filter { Store.config(ctx, it) != null }.ifEmpty { all }
+        fun named(id: Int, word: String) = Store.config(ctx, id)?.name.orEmpty().contains(word, ignoreCase = true)
+        val pickedPersonal = Review.pick(ctx, Review.PERSONAL).takeIf { it in ids }
+        val pickedWork = Review.pick(ctx, Review.WORK).takeIf { it in ids && it != pickedPersonal }
+        val free = ids.filter { it != pickedPersonal && it != pickedWork }
+        val work = pickedWork ?: free.lastOrNull { named(it, "work") }
+            ?: free.lastOrNull().takeIf { free.size > 1 || pickedPersonal != null }
+        val rest = free.filter { it != work }
+        val personal = pickedPersonal ?: rest.lastOrNull { named(it, "personal") }
+            ?: rest.lastOrNull { !named(it, "work") } ?: rest.lastOrNull()
+        return listOfNotNull(personal, work)
+    }
 
-    /** The placed widgets in the order the check-in shows them: as placed, but work after personal. */
-    fun reviewIds(ctx: Context): List<Int> =
-        widgetIds(ctx).sortedWith(compareBy({ Store.config(ctx, it)?.name.orEmpty().contains("work", ignoreCase = true) }, { it }))
+    /** A widget's name and what it lists, to tell similar ones apart in the setup screen. */
+    fun summary(ctx: Context, id: Int): String {
+        val c = Store.config(ctx, id) ?: return "Not set up"
+        return c.name.ifBlank { "Todoist" } + if (c.source == Config.SOURCE_PROJECT) " (project)" else " (${c.query})"
+    }
 
     /** For the setup screen: each widget's size, which layout it gets, and its state. */
     fun describe(ctx: Context, id: Int): String {

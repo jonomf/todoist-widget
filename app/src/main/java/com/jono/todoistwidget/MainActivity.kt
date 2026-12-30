@@ -332,13 +332,36 @@ class MainActivity : Activity() {
     private fun reviewSection() {
         col.addView(heading("Daily check-in"))
         col.addView(note(
-            "Your widgets side by side, with a button to say they're reviewed and updated for today. It's the first " +
+            "Your personal list over your work list, with a button to say they're reviewed and updated for today. It's the first " +
                 "item on the bar at the top of Flick's first-touch widget, under a flap until you've done it. Starts over at midnight.",
         ))
         col.addView(Button(this).apply {
             text = "Open the check-in"
             setOnClickListener { startActivity(Intent(this@MainActivity, ReviewActivity::class.java)) }
         })
+        // Only a choice when there are more widgets than the two it shows.
+        val ids = WidgetRenderer.widgetIds(this).sorted().filter { Store.config(this, it) != null }
+        if (ids.size <= 2) return
+        val shown = WidgetRenderer.reviewIds(this)
+        listOf(Review.PERSONAL to "Top: personal", Review.WORK to "Bottom: work").forEachIndexed { i, (_, title) ->
+            col.addView(subheading(title))
+            val group = RadioGroup(this)
+            ids.forEach { id ->
+                group.addView(RadioButton(this).apply {
+                    this.id = View.generateViewId()
+                    text = WidgetRenderer.summary(this@MainActivity, id)
+                    isChecked = shown.getOrNull(i) == id
+                    setOnClickListener {
+                        // Picking the other half's list swaps the two.
+                        val other = shown[1 - i].let { o -> if (o == id) shown[i] else o }
+                        Review.setPick(this@MainActivity, Review.PERSONAL, if (i == 0) id else other)
+                        Review.setPick(this@MainActivity, Review.WORK, if (i == 0) other else id)
+                        build()
+                    }
+                })
+            }
+            col.addView(group)
+        }
     }
 
     private fun updatesSection() {

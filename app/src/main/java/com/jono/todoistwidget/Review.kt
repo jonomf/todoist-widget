@@ -28,6 +28,13 @@ object Review {
         send(ctx)
     }
 
+    /** The widget picked for the [PERSONAL] or [WORK] half, or -1 to choose by name. */
+    fun pick(ctx: Context, half: String): Int = prefs(ctx).getInt("pick_$half", -1)
+    fun setPick(ctx: Context, half: String, id: Int) = prefs(ctx).edit().putInt("pick_$half", id).apply()
+
+    const val PERSONAL = "personal"
+    const val WORK = "work"
+
     private fun json(ctx: Context): String {
         val midnight = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val item = JSONObject()

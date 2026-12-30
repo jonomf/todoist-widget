@@ -13,7 +13,7 @@ import java.util.Date
 import kotlin.math.min
 
 /**
- * What's under the flap on Flick's bar: the placed widgets side by side, and a button that says today's
+ * What's under the flap on Flick's bar: your personal list over your work list, and a button that says today's
  * check-in is done. It stays open behind Todoist, so you come back to it after changing something there;
  * closing it without the button leaves the check-in to do. Tap outside to close.
  */
@@ -25,9 +25,9 @@ class ReviewActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val dm = resources.displayMetrics
-        val width = min(dm.widthPixels - dp(16), dp(720))
-        val height = min(dm.heightPixels - dp(140), dp(640))
+        val screen = windowManager.currentWindowMetrics.bounds
+        val width = min(screen.width() - dp(16), dp(720))
+        val height = (screen.height() * HEIGHT).toInt()
 
         lists = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         button = TextView(this).apply {
@@ -73,7 +73,7 @@ class ReviewActivity : Activity() {
         if (isFinishing) return
         val ids = WidgetRenderer.reviewIds(this)
         if (ids != frames.keys.toList() || lists.childCount == 0) place(ids)
-        frames.forEach { (id, f) -> f.show(WidgetRenderer.buildReview(this, id, alone = ids.size == 1)) }
+        frames.forEach { (id, f) -> f.show(WidgetRenderer.buildPanel(this, id)) }
 
         val at = Review.doneAt(this)
         button.text = if (at == null) "Reviewed and updated for today"
@@ -85,7 +85,7 @@ class ReviewActivity : Activity() {
         }
     }
 
-    /** Two beside each other; more go under them. */
+    /** One under the other, sharing the height. */
     private fun place(ids: List<Int>) {
         frames.clear()
         lists.removeAllViews()
@@ -104,14 +104,10 @@ class ReviewActivity : Activity() {
             )
             return
         }
-        ids.chunked(2).forEachIndexed { r, pair ->
-            val row = LinearLayout(this)
-            pair.forEachIndexed { k, id ->
-                val f = WidgetFrame(this)
-                frames[id] = f
-                row.addView(f, LinearLayout.LayoutParams(0, -1, 1f).apply { if (k > 0) marginStart = dp(GAP) })
-            }
-            lists.addView(row, LinearLayout.LayoutParams(-1, 0, 1f).apply { if (r > 0) topMargin = dp(GAP) })
+        ids.forEachIndexed { i, id ->
+            val f = WidgetFrame(this)
+            frames[id] = f
+            lists.addView(f, LinearLayout.LayoutParams(-1, 0, 1f).apply { if (i > 0) topMargin = dp(GAP) })
         }
     }
 
@@ -119,5 +115,6 @@ class ReviewActivity : Activity() {
 
     private companion object {
         const val GAP = 8
+        const val HEIGHT = 0.85f // of the whole screen, button included
     }
 }
